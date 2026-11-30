@@ -136,7 +136,8 @@
 }
 
 /* `display: flex` above would otherwise defeat the `hidden` attribute the
- * shell uses to keep the conversation mounted while the panel is closed. */.jtv-concierge[hidden] {
+ * shell uses to keep the conversation mounted while the panel is closed. */
+.jtv-concierge[hidden] {
   display: none;
 }
 
@@ -274,7 +275,10 @@
   padding: 16px 16px 4px;
 }
 
-.jtv-concierge .ais-ChatMessage--left:has(.ais-ChatToolGroupedResults) .ais-ChatMessage-message .ais-ChatToolGroupedResults-group {
+.jtv-concierge
+  .ais-ChatMessage--left:has(.ais-ChatToolGroupedResults)
+  .ais-ChatMessage-message
+  .ais-ChatToolGroupedResults-group {
   padding-inline: 2px;
 }
 
@@ -355,12 +359,13 @@
    *
    * `line-height` has to be a ratio rather than the old 50px, which centred
    * a single line by filling the box and would stripe a wrapped one. */
-  /* The widget renders the textarea with `rows="2"`, so its scrollHeight —
-   * which is what the inline height follows — never drops below two lines.
-   * The padding is therefore what sets the resting height, not min-height. */
+  /* `JtvChat` passes `rows: 1`, so scrollHeight (which the inline height
+   * follows) is one line plus padding: 15px + 21px + 15px fills the 52px
+   * resting box with the line centred, and each wrap adds one line. */
+  box-sizing: border-box;
   min-height: 52px;
   max-height: 148px;
-  padding: 8px 60px 8px 18px;
+  padding: 15px 60px 15px 18px;
   transition: height 90ms ease;
   border: 0;
   border-radius: 26px;
@@ -369,18 +374,6 @@
   line-height: 1.4;
   resize: none;
   overflow-y: auto;
-}
-
-/* Empty, the box is pinned to one line and the placeholder is centred in it.
- * A textarea's `rows` defaults to 2 and the widget's `adjustHeight` measures
- * against `height: auto`, so its natural resting size is two lines however
- * little is in it — which left the placeholder sitting against the top of a
- * tall box with a band of nothing under it. `maxRows` is the only sizing
- * prop the component exposes, so this is the available lever. */
-.jtv-concierge .ais-ChatPrompt-textarea:placeholder-shown {
-  height: 52px !important;
-  padding-top: 15px;
-  padding-bottom: 15px;
 }
 
 .jtv-concierge .ais-ChatPrompt-textarea:focus {
@@ -534,79 +527,105 @@
   list-style-type: decimal;
 }
 
-/* Groups: horizontal carousel with larger images. Shows ~3-4 items with
- * smooth scroll. Allows larger product images than grid layout. */
-.jtv-chat-carousel-wrapper {
-  position: relative;
-}
-
-.jtv-chat-carousel {
-  display: flex;
-  gap: 1rem;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
-  padding-block: 0.5rem;
-  padding-inline: 0.25rem;
-}
-
-.jtv-chat-carousel > * {
-  flex: 0 0 auto;
-  width: min(32%, 180px);
-  scroll-snap-align: start;
-}
-
-/* Hide scrollbar but keep functionality */
-.jtv-chat-carousel::-webkit-scrollbar {
+/* Groups: the library's default grouped-results layout (native Carousel,
+ * scroll snap from instantsearch.css chat.css). Overrides set tile size for
+ * larger jewellery images, undo the message `ol` numbering, hide the `why`
+ * line, and move the header's scroll buttons onto the carousel's edges. */
+.jtv-concierge .ais-ChatToolGroupedResults-groupWhy {
   display: none;
 }
 
-.jtv-chat-carousel {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+/* The header row holds an "N results" count and the two scroll buttons.
+ * The count goes; the header and its button wrapper drop out of layout
+ * (`display: contents`) so the buttons position against `.ais-Carousel`,
+ * which chat.css already makes `position: relative`. Selectors carry
+ * `.ais-ChatMessage-message` to outrank chat.css's own header rules. */
+.jtv-concierge .ais-ChatMessage-message .ais-ChatToolGroupedResultsCarouselHeader {
+  display: contents;
 }
 
-/* Navigation arrows */
-.jtv-chat-carousel-arrow {
+.jtv-concierge .ais-ChatMessage-message .ais-ChatToolGroupedResultsCarouselHeaderCount {
+  display: none;
+}
+
+.jtv-concierge .ais-ChatMessage-message .ais-ChatToolGroupedResultsCarouselHeaderScrollButtons {
+  display: contents;
+}
+
+.jtv-concierge .ais-ChatMessage-message .ais-ChatToolGroupedResultsCarouselHeaderScrollButton {
   position: absolute;
   top: 50%;
-  transform: translateY(-50%);
-  width: 2rem;
-  height: 2rem;
-  border: none;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.95);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  cursor: pointer;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.5rem;
-  line-height: 1;
-  color: #333;
-  z-index: 1;
-  transition: background 0.2s, box-shadow 0.2s;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  color: #262626;
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition:
+    box-shadow 0.15s ease,
+    transform 0.15s ease,
+    opacity 0.15s ease;
 }
 
-.jtv-chat-carousel-arrow:hover {
-  background: rgba(255, 255, 255, 1);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+.jtv-concierge
+  .ais-ChatMessage-message
+  .ais-ChatToolGroupedResultsCarouselHeaderScrollButton:first-child {
+  left: 0.375rem;
 }
 
-.jtv-chat-carousel-arrow--left {
-  left: -0.5rem;
+.jtv-concierge
+  .ais-ChatMessage-message
+  .ais-ChatToolGroupedResultsCarouselHeaderScrollButton:last-child {
+  right: 0.375rem;
 }
 
-.jtv-chat-carousel-arrow--right {
-  right: -0.5rem;
+.jtv-concierge
+  .ais-ChatMessage-message
+  .ais-ChatToolGroupedResultsCarouselHeaderScrollButton:hover:not([disabled]) {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  transform: translateY(-50%) scale(1.06);
 }
 
-/* Grid layout (kept for reference, not currently used) */
-.jtv-chat-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.875rem 0.5rem;
-  padding-block: 0.25rem;
+.jtv-concierge
+  .ais-ChatMessage-message
+  .ais-ChatToolGroupedResultsCarouselHeaderScrollButton:focus-visible {
+  outline: 2px solid #262626;
+  outline-offset: 2px;
+}
+
+/* Nothing more to scroll that way: the button leaves instead of greying out. */
+.jtv-concierge
+  .ais-ChatMessage-message
+  .ais-ChatToolGroupedResultsCarouselHeaderScrollButton[disabled] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.jtv-concierge .ais-ChatMessage-message .ais-ChatToolGroupedResultsCarouselHeaderScrollButton svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.jtv-concierge .ais-ChatToolGroupedResults .ais-Carousel-list {
+  grid-auto-columns: min(32%, 180px);
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding-block: 0.5rem;
+  padding-inline: 0.25rem;
+  scrollbar-width: none;
+}
+
+.jtv-concierge .ais-ChatToolGroupedResults .ais-Carousel-list::-webkit-scrollbar {
+  display: none;
 }
 
 .jtv-chat-card {
@@ -989,7 +1008,6 @@
 .jtv-chat-loader-dots i:nth-child(2) {
   animation-delay: 0.16s;
 }
-
 
 .jtv-chat-loader-dots i:nth-child(3) {
   animation-delay: 0.32s;

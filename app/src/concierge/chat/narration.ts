@@ -60,17 +60,6 @@ export function isFiller(sentence: string | undefined): boolean {
   return Boolean(sentence && FILLER.test(sentence));
 }
 
-/** Whether a block of text has anything in it the shopper should read: not
- * narration, not bare filler. The display gate asks this to decide whether
- * the tool's own intro has to stand in as the voice. */
-export function hasVoice(text: string | undefined): boolean {
-  if (!text?.trim()) return false;
-  if (isNarration(text)) return false;
-  return text
-    .split(/(?<=[.!?])\s+/)
-    .some((sentence) => sentence.trim() && !isFiller(sentence) && !isNarration(sentence));
-}
-
 /** Whether a block of assistant text is the model narrating its own work. */
 export function isNarration(text: string | undefined): boolean {
   if (!text) return false;

@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useMemo, useState } from 'react';
-import type { MouseEvent, PointerEvent as ReactPointerEvent } from 'react';
+import type { ComponentProps, MouseEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { ChevronDown, ChevronUp, Plus, X } from 'lucide-react';
 import { liteClient } from 'algoliasearch/lite';
 import { Chat, ChatInlineLayout, InstantSearch } from 'react-instantsearch';
@@ -13,11 +13,20 @@ import { linkIntent } from './linkTarget';
 import type { PanelSize } from '../panelState';
 import { ProductCard, type JtvHit } from './ProductCard';
 import { StarterChips } from './StarterChips';
-import { createGatedTools } from './gatedGroupedResults';
 import { loaderTextFor } from './loaderText';
 import './jtv-chat.css';
 
 const INDEX_NAME = 'prod_catalog';
+
+/* The widget's textarea defaults to `rows="2"`, and its autosize sets the
+ * height to `scrollHeight`, which never drops below `rows` lines. So the box
+ * jumped to two lines on the first keystroke. One row lets it grow only when
+ * the text actually wraps. Extra prompt props spread onto the textarea.
+ *
+ * The cast: react-instantsearch types `promptProps` as an `Omit` over a type
+ * that includes `undefined`, which drops the textarea attributes from the
+ * type even though `ChatPrompt` forwards them at runtime. */
+const PROMPT_PROPS = { rows: 1 } as ComponentProps<typeof Chat>['promptProps'];
 
 /* Where the widget persists the transcript so a reload resumes it. There is
  * no public handle on this: `ChatState` builds the key as `CACHE_KEY + '-' +
@@ -298,7 +307,7 @@ export const JtvChat = forwardRef<ChatHandle, JtvChatProps>(function JtvChat(
            * broken panel. Off also matches the old panel, which never showed
            * it. */
           showReasoning={false}
-          tools={useMemo(() => createGatedTools(), [])}
+          promptProps={PROMPT_PROPS}
           layoutComponent={ChatInlineLayout}
           emptyComponent={StarterChips}
           /* Every dependency must be listed: this memo returns a component
