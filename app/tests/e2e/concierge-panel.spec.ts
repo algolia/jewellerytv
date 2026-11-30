@@ -1,11 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import {
-  EARRINGS,
-  RING,
-  UNPHOTOGRAPHED,
-  stubAgentNetworkFailure,
-  stubAgentTurn,
-} from './fixtures/agentStream';
+import { EARRINGS, RING, stubAgentNetworkFailure, stubAgentTurn } from './fixtures/agentStream';
 
 /*
  * The rebuilt Concierge panel (`src/concierge/Concierge.tsx` wrapping
@@ -108,9 +102,7 @@ test('the panel rides up with the nav and stops at the gutter', async ({ page })
     await expect(panel).toHaveAttribute('data-size', 'minimized');
   }
   const navBottom = () =>
-    page
-      .locator('.main-nav')
-      .evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
+    page.locator('.main-nav').evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
   const panelTop = async () => Math.round((await panel.boundingBox())!.y);
 
   // At rest it is flush under the nav.
@@ -350,10 +342,12 @@ test('a grouped-results call renders one tile per piece, imaged and linked', asy
 
   const cards = panel.locator(CARD);
   await expect(cards).toHaveCount(2);
-  /* The tool's intro is deliberately dropped by the display gate: the model
-   * writes its reply in the message and then says the same thing again above
-   * the shelves. The message is the only voice the shopper reads. */
-  await expect(panel.locator('.ais-ChatToolGroupedResults-intro')).toHaveCount(0);
+  /* The library's default layout renders the tool's intro as sent. Measured
+   * live 2026-11-30 (6 turns): the agent writes no message text alongside the
+   * tool, so the intro is the only voice and nothing is said twice. */
+  await expect(panel.locator('.ais-ChatToolGroupedResults-intro')).toHaveText(
+    'Here is what fits the brief.',
+  );
 
   const ring = panel.locator(`${CARD}[href="/product/${RING.objectID}"]`);
   await expect(ring).toHaveCount(1);
@@ -368,10 +362,7 @@ test('a grouped-results call renders one tile per piece, imaged and linked', asy
   const earrings = panel.locator(`${CARD}[href="/product/${EARRINGS.objectID}"]`);
   await expect(earrings).toHaveCount(1);
   await expect(earrings.locator('.jtv-chat-card-image img')).toHaveCount(1);
-  await expect(earrings.locator('img')).toHaveAttribute(
-    'alt',
-    EARRINGS.Catalog_TitleDescription,
-  );
+  await expect(earrings.locator('img')).toHaveAttribute('alt', EARRINGS.Catalog_TitleDescription);
 });
 
 /* With the display tool's settings tightened the agent stopped writing any
@@ -522,30 +513,6 @@ test('new search cannot be pressed when there is nothing to clear', async ({ pag
   await expect(panel.getByRole('button', { name: 'New search' })).toBeDisabled();
   // The welcome screen is still there, not faded out behind a dead control.
   await expect(starters.first()).toBeVisible();
-});
-
-test('the display gate refuses a repeat and an unphotographed piece', async ({ page }) => {
-  await stubAgentTurn(page, {
-    text: 'A few to compare.',
-    hits: [RING, EARRINGS, UNPHOTOGRAPHED],
-    groups: [
-      // The same objectID named twice, and a record with no imagery at all.
-      { title: 'Closest match', objectIDs: [RING.objectID, UNPHOTOGRAPHED.objectID] },
-      { title: 'Also consider', objectIDs: [RING.objectID, EARRINGS.objectID] },
-    ],
-  });
-  const panel = await openPanel(page);
-  await ask(page, 'Compare these for me');
-
-  const cards = panel.locator(CARD);
-  await expect(cards).toHaveCount(2);
-  await expect(panel.locator(`${CARD}[href="/product/${RING.objectID}"]`)).toHaveCount(1);
-  await expect(panel.locator(`${CARD}[href="/product/${EARRINGS.objectID}"]`)).toHaveCount(1);
-  await expect(panel.locator(`${CARD}[href="/product/${UNPHOTOGRAPHED.objectID}"]`)).toHaveCount(0);
-  await expect(panel).not.toContainText(UNPHOTOGRAPHED.Catalog_TitleDescription);
-  // A tile is never drawn without its picture.
-  await expect(panel.locator('.jtv-chat-card-image img')).toHaveCount(2);
-  await expect(panel).not.toContainText('Image unavailable');
 });
 
 /* What the widget actually does on a failed turn, read from

@@ -26,8 +26,7 @@ export const PIXEL =
 export type CatalogRecord = {
   objectID: string;
   Catalog_TitleDescription: string;
-  /* Empty means "no imagery": `src/concierge/chat/gatedGroupedResults.tsx`
-   * refuses the piece rather than rendering a placeholder tile. */
+  /* Empty means "no imagery": the tile renders its "Image unavailable" box. */
   Media_Images: string[];
   Inventory_InStock: boolean;
   /* Carried deliberately. The panel must never print it: an exact figure

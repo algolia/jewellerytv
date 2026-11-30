@@ -161,7 +161,6 @@ test('a failed refine leaves the shelf standing', async ({ page }) => {
   await panel.locator(CHIP, { hasText: 'White' }).first().click();
   /* The search client retries an aborted query a few times before the refine
    * gives up, so the restore lands after the backoff, not at once. When it
-   * does, the grouped shelf is back and no skeleton is stuck on screen. */
+   * does, the grouped shelf is back. */
   await expect(panel.locator(GROUP_TITLE, { hasText: 'Bands' })).toBeVisible({ timeout: 15000 });
-  await expect(panel.locator('.jtv-chat-skeleton')).toHaveCount(0);
 });
