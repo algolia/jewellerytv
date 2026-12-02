@@ -1,15 +1,10 @@
 import { z } from 'zod';
 import { BRIEF_FIELDS } from './shopping.js';
 import { MONEY_OPERATORS } from './moneyBounds.js';
-/* Brief schema, collapsed 2026-10-25 (Pass 2). The V2 writer machinery
- * (patch/operation schemas, input schema, formatters) had no runtime caller:
- * the only live V2 surface is the legacy reader in sessionPersistence, which
- * parses a persisted V2 record and pipes it through migrateBriefStateV2ToV3.
- * V3 is the one writer model. */
+/* Shopping-brief schemas. V2 is read-only (persisted records, migrated to V3);
+ * V3 is the writer model. */
 const id = z.string().min(1).max(300);
-/* V2 remains the reader and authority for existing persisted records. V3 is the
- * lossless callback model; it deliberately has its own schemas so old records
- * cannot silently acquire new semantics. */
+// V3 has its own schemas so old V2 records cannot silently gain new semantics.
 export const briefValueSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('text'), text: z.string().min(1).max(500) }).strict(),
   z
@@ -100,10 +95,7 @@ const materialAlternativesValueSchema = z
       .array(
         z
           .object({
-            // Free strings: the persisted schema stays tolerant of any material
-            // vocabulary the index may carry. Gate-keeping against the live
-            // vocabulary happens once, in the writer (updateShoppingState),
-            // which is the only path that creates these facts.
+            // Free strings: tolerant of any material vocabulary the index carries.
             type: z.string().max(160).nullable(),
             color: z.string().max(160).nullable(),
             purity: z.string().max(160).nullable(),
@@ -152,13 +144,9 @@ const v3Field = z.enum([
   'gemstone',
   'pearl',
   'necklace_type',
-  // Earring fastening type (backing-type lane, verified live 2026-10-14): the
-  // accepted requirement encoding is a facet on Catalog_BackingType with live
-  // vocabulary values; a backing meaning with no live value stays text context.
+  // Facet on Catalog_BackingType; values without a live facet value stay text context.
   'earring_backing',
-  // Explicit product-audience scope on the product record itself (Craig Task
-  // 02): what the catalogue markets the piece to, e.g. a men's watch. Never a
-  // guess about the shopper; the authoritative attribute is Catalog_Gender.
+  // Who the product is marketed to (Catalog_Gender), never a guess about the shopper.
   'product_audience',
   'watch_dial_color',
   'watch_band_type',

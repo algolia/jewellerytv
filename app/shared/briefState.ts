@@ -7,10 +7,7 @@ import {
   type BriefFactV3Input,
   type BriefStateV3,
 } from './briefSchema.js';
-/* Brief state, collapsed 2026-10-25 (Pass 2). The V2 writer (apply/undo/
- * legacy migration) had no runtime caller left, so it is gone along with its
- * test. What survives is the V3 writer and the lossless V2 reader migration
- * used by sessionPersistence for old persisted records. */
+/* Shopping-brief state: the V3 writer and the lossless V2 → V3 reader migration. */
 export function createBriefStateV3(missionId: string): BriefStateV3 {
   return briefStateV3Schema.parse({
     version: 3,
