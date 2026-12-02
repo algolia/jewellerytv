@@ -1,30 +1,7 @@
-/* Panel chrome and tile styling. Everything else comes from
- * instantsearch.css/components/chat.css, imported by the host app.
- *
- * The chrome is JTV's own dark header (2026-11-12): a near-black bar.
- * Everything below the header stays on the storefront palette
- * (`src/website/styles.css`) so the body of the panel still reads as part of
- * the same shop. */
+/* Concierge panel styles. Base widget styles come from instantsearch.css/components/chat.css. */
 
-/* The panel.
- *
- * A floating card at the top right, its top edge flush with the bottom of
- * the navigation bar (JTV, 2026-11-12). It sat bottom-right until then; the
- * bottom-right corner belongs to the support widget on jtv.com, which is the
- * same constraint that put the entry chip in the search bar rather than on a
- * floating launcher.
- *
- * `--jtv-concierge-top` is written from JavaScript on every scroll frame
- * (`concierge/panelAnchor.ts`): it is the live bottom edge of the navigation
- * bar, clamped to a gutter. The 186px here is only the fallback for the
- * first paint and for a document with no anchor to measure. Hardcoded
- * breakpoint variants used to live below; they were right only at the top of
- * the page, and two of them had drifted from where the nav actually ends.
- *
- * The shopper's one size choice is to collapse it to its title bar and back.
- *
- * The header's colours are declared here, once, so the brand can change them
- * in a single block rather than hunting hexes through the file. */
+/* Floating panel under the nav bar (bottom-right belongs to jtv.com's support widget).
+ * `--jtv-concierge-top` is set live by panelAnchor.ts; 11.625rem is the first-paint fallback. */
 .jtv-concierge {
   --jtv-concierge-top: 11.625rem;
 
@@ -50,19 +27,12 @@
   --jtv-concierge-control-hover: #ffffff1f;
 }
 
-/* The resize grip: the 2026-11-04 restore brought back the corner control's
- * markup and drag logic but not its stylesheet, so it rendered as a bare
- * default button — a grey strip below the composer, no corner, no cursor —
- * and the panel read as not sizable at all (Arijit, 2026-11-05: "the chat
- * window was fluid and sizable, what happened to it?"). A quiet but visible
- * corner handle: invisible chrome helps nobody drag it. */
+/* Corner resize grip. */
 .jtv-concierge-resize {
   position: absolute;
   right: 0;
   bottom: 0;
-  /* The composer's prompt form stacks above a z-auto sibling and won the hit
-   * test at the corner — every click landed on the composer and the grip
-   * never saw a pointerdown (measured 2026-11-05). */
+  /* Above the prompt form, which otherwise wins the hit test at the corner. */
   z-index: 20;
   width: 1.125rem;
   height: 1.125rem;
@@ -94,27 +64,15 @@
   outline-offset: -2px;
 }
 
-/* No pointer resize under the docked-rail breakpoint (the controls hook
- * refuses it too); a dead control must not render. */
+/* No pointer resize on narrow screens (useConciergeWindowControls refuses it too). */
 @media (max-width: 47.9375rem) {
   .jtv-concierge-resize {
     display: none;
   }
 }
 
-/* Collapsed to its title bar.
- *
- * The bar stays where the panel's top edge was — undragged that is under the
- * navigation bar, which `top` already anchors; dragged, the shell's inline
- * `top` holds it where the shopper left it. Only `height` is given up.
- *
- * Deliberately carries no `display`: it has the same specificity as the
- * `[hidden]` rule below and would otherwise be able to reveal a closed panel
- * depending on source order.
- *
- * Hidden by CSS rather than unmounted, so the composer draft, the transcript
- * and its scroll position are all still there on restore, and a reply that
- * lands while collapsed is waiting rather than lost. */
+/* Collapsed to the title bar. Hidden by CSS, not unmounted, so draft and transcript survive.
+ * No `display` here: it would compete with the `[hidden]` rule below. */
 .jtv-concierge--minimized {
   height: auto;
   min-height: 0;
@@ -129,23 +87,16 @@
   display: none;
 }
 
-/* The inline layout hands its container `--ais-chat-height`, which this file
- * sets to 100%. With the body gone that would still reserve the full card. */
+/* With the body hidden, the container must not keep the full `--ais-chat-height`. */
 .jtv-concierge--minimized .ais-ChatInlineLayout .ais-Chat-container {
   height: auto;
 }
 
-/* `display: flex` above would otherwise defeat the `hidden` attribute the
- * shell uses to keep the conversation mounted while the panel is closed. */
+/* Keeps `hidden` working despite `display: flex` above. */
 .jtv-concierge[hidden] {
   display: none;
 }
 
-/* Title on the left, everything else gathered on the right. The pill is not
- * centred: measured off JTV's mockup it sits about 51px from the first
- * chevron and 156px from the title, so it belongs to the control cluster and
- * only needs enough air to read as a separate thing. Centring it, which this
- * did at first, left it adrift in the middle of the bar. */
 .jtv-concierge-header {
   display: flex;
   flex: 0 0 auto;
@@ -159,7 +110,7 @@
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  /* Takes the slack, which is what pushes the pill and the controls right. */
+  /* Takes the slack, pushing the pill and controls right. */
   margin: 0 auto 0 0;
   font-size: 0.9375rem;
   font-weight: 700;
@@ -195,9 +146,7 @@
   overflow: hidden;
 }
 
-/* The inline layout sizes its container from its own `--ais-chat-height`,
- * which defaults to 32rem. In a docked rail the panel decides the height, so
- * hand the variable 100% rather than fighting the rule that reads it. */
+/* The panel sets the height, not the widget's 32rem default. */
 .jtv-concierge .ais-ChatInlineLayout {
   --ais-chat-height: 100%;
   display: flex;
@@ -222,12 +171,7 @@
 .jtv-concierge-header-actions {
   display: flex;
   align-items: center;
-  /* On top of the header's own gap, and ahead of the first button's own
-   * padding: enough that the pill reads as its own control rather than a
-   * fourth icon, without drifting back toward the middle. */
   margin-left: 1rem;
-  /* The mockup's icons sit further apart than a default toolbar's; scaled to
-   * this bar that is about 6px between hit areas. */
   gap: 0.475rem;
 }
 
@@ -252,24 +196,17 @@
   cursor: default;
 }
 
-/* The storefront's global ring is JTV blue (`src/website/styles.css`), which
- * all but disappears against the dark bar. */
+/* The storefront's blue focus ring disappears on the dark bar. */
 .jtv-concierge-header button:focus-visible {
   outline: 2px solid var(--jtv-concierge-header-fg);
   outline-offset: 1px;
 }
 
-/* The library's own padding assumes a floating bubble. A docked rail needs
- * the text and the shelves to clear the edge the same way the store does. */
 .jtv-concierge .ais-ChatMessages-scroll {
   padding: 12px 20px;
 }
 
-/* The product pane sits on the panel rather than on a tile of its own (JTV,
- * 2026-11-17). It was a light gray rounded card holding the reply, the
- * headings and the grids; the gray has moved onto the photographs instead,
- * so the pieces read as a contact sheet on white rather than a panel inside
- * a panel. Padding stays: the grids still need to clear the edge. */
+/* Product replies sit directly on the panel, without a bubble background (JTV). */
 .jtv-concierge .ais-ChatMessage--left:has(.ais-ChatToolGroupedResults) .ais-ChatMessage-message {
   background: transparent;
   padding: 16px 16px 4px;
@@ -296,12 +233,7 @@
   line-height: 1.55;
 }
 
-/* The library caps a shopper bubble at 70% of the column, which wraps even
- * short messages into a two-line box ("help me find a gift for mom", measured
- * live 2026-11-04). Size the bubble to its words — width:max-content is what
- * makes the text measure on one line; the flex row alone shrink-wraps narrower
- * — capped at the full column so a genuinely long message still wraps rather
- * than overflowing. */
+/* Size user bubbles to their text instead of the library's 70% cap. */
 .jtv-concierge .ais-ChatMessage[data-role='user'] .ais-ChatMessage-container {
   max-width: 100%;
 }
@@ -313,22 +245,14 @@
 .jtv-concierge .ais-ChatPrompt {
   flex: 0 0 auto;
   padding: 12px 20px;
-  /* The 3D separation between the conversation and the entry area, from the
-   * old panel's .concierge-composer-footer: the composer casts a soft shadow
-   * up onto the messages and sits above them. */
+  /* Soft shadow separating the composer from the messages. */
   background: #fff;
   box-shadow: 0 -3px 10px rgba(17, 58, 76, 0.08);
   position: relative;
   z-index: 2;
 }
 
-/* The pill composer (Arijit, 2026-11-05, with the Vuori reference): one
- * rounded-full field, the send control inside its right edge, and the
- * disclaimer as a quiet line beneath.
- *
- * Lightened 2026-11-12 to JTV's revision: a hairline rule instead of the
- * 1.5px near-black one, and a bare chevron instead of a filled dark disc.
- * Two heavy elements were competing with the chips above them. */
+/* Pill composer with the send button inside its right edge (Arijit, 2026-11-05). */
 .jtv-concierge .ais-ChatPrompt-body {
   position: relative;
   display: flex;
@@ -351,17 +275,7 @@
 .jtv-concierge .ais-ChatPrompt-textarea {
   flex: 1;
   min-width: 0;
-  /* Grows with the text (JTV, 2026-11-17). It was pinned to one line, so a
-   * question long enough to wrap scrolled its own first line out of sight
-   * and the shopper could not read what they had typed. The widget sets an
-   * inline height as the content grows; the stylesheet now only bounds it,
-   * and hands the overflow to a scrollbar once it is tall enough.
-   *
-   * `line-height` has to be a ratio rather than the old 50px, which centred
-   * a single line by filling the box and would stripe a wrapped one. */
-  /* `JtvChat` passes `rows: 1`, so scrollHeight (which the inline height
-   * follows) is one line plus padding: 15px + 21px + 15px fills the 52px
-   * resting box with the line centred, and each wrap adds one line. */
+  /* `rows: 1` (JtvChat) + 15px padding: one line fills the 52px box; each wrap adds a line. */
   box-sizing: border-box;
   min-height: 52px;
   max-height: 148px;
@@ -389,8 +303,7 @@
 .jtv-concierge .ais-ChatPrompt-actions {
   position: absolute;
   right: 4px;
-  /* Anchored to the bottom, not centred: on a grown composer a centred
-   * button drifts into the middle of the text. */
+  /* Bottom-anchored so it stays put when the composer grows. */
   bottom: 4px;
   display: flex;
   align-items: center;
@@ -432,20 +345,7 @@
   color: #c9cdd2;
 }
 
-/* JTV's mark before the agent's reply (supplied 2026-11-17), in the dark cut
- * for text on white. Done here rather than in a component because the reply
- * body is the widget's own markup, and a pseudo-element cannot be read by a
- * screen reader — which is right: it is decoration, and the message already
- * identifies who is speaking.
- *
- * Only the assistant's side, and only where the sentence actually is. The
- * reply renders as a bare `span` inside the message with no class of its
- * own, and `span:first-child` is what distinguishes a turn that opens with
- * words from one that is tiles alone. The second selector covers the turn
- * where the agent writes into the display tool's intro instead, which it
- * does often enough that a mark on only one of the two would look like a
- * bug. */
-/* Grid layout: star in left column, content in right column */
+/* JTV star before assistant text and the tool intro (decorative). */
 .jtv-concierge .ais-ChatMessage--left .ais-ChatMessage-message > span:first-child,
 .jtv-concierge .ais-ChatToolGroupedResults-intro {
   display: grid;
@@ -454,44 +354,36 @@
   align-items: start;
 }
 
-/* Star icon positioned in first grid column */
 .jtv-concierge .ais-ChatMessage--left .ais-ChatMessage-message > span:first-child::before,
 .jtv-concierge .ais-ChatToolGroupedResults-intro::before {
   content: '';
   display: block;
   width: 0.9375rem;
   height: 0.9375rem;
-  /* Adjust to align with text baseline - match line-height */
+  /* Aligns with the first line of text. */
   margin-top: 0.125rem;
   background: url('/assets/jtv-star-dark.png') no-repeat center / contain;
 }
 
-/* Content flows in second grid column - all direct children after ::before */
 .jtv-concierge .ais-ChatMessage--left .ais-ChatMessage-message > span:first-child > *,
 .jtv-concierge .ais-ChatToolGroupedResults-intro > * {
   grid-column: 2;
   margin: 0;
 }
 
-/* Restore spacing between paragraphs and lists */
 .jtv-concierge .ais-ChatMessage--left .ais-ChatMessage-message > span:first-child > * + *,
 .jtv-concierge .ais-ChatToolGroupedResults-intro > * + * {
   margin-top: 0.75em;
 }
 
-/* Links in a reply read as plain text without this. The storefront's reset
- * (`website/styles.css`) strips every anchor to `color: inherit` with no
- * underline until hover, which is right for a nav bar and wrong here: a
- * replay page or a care guide is often the one thing in a reply the shopper
- * can act on, and a hover underline does not exist on touch. Scoped to the
- * message text so the tiles keep their deliberately unstyled titles. */
+/* Reply links must look like links; the storefront reset strips anchor styling. */
 .jtv-concierge .ais-ChatMessage-message a {
   color: var(--blue, #0076a9);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
-/* Markdown formatting within messages */
+/* Markdown in messages. */
 .jtv-concierge .ais-ChatMessage-message p {
   margin: 0.75em 0;
 }
@@ -527,19 +419,13 @@
   list-style-type: decimal;
 }
 
-/* Groups: the library's default grouped-results layout (native Carousel,
- * scroll snap from instantsearch.css chat.css). Overrides set tile size for
- * larger jewellery images, undo the message `ol` numbering, hide the `why`
- * line, and move the header's scroll buttons onto the carousel's edges. */
+/* Grouped results: library layout with larger tiles, hidden `why` lines, edge arrows. */
 .jtv-concierge .ais-ChatToolGroupedResults-groupWhy {
   display: none;
 }
 
-/* The header row holds an "N results" count and the two scroll buttons.
- * The count goes; the header and its button wrapper drop out of layout
- * (`display: contents`) so the buttons position against `.ais-Carousel`,
- * which chat.css already makes `position: relative`. Selectors carry
- * `.ais-ChatMessage-message` to outrank chat.css's own header rules. */
+/* Hide the result count and flatten the header (`display: contents`) so the scroll buttons
+ * position against `.ais-Carousel`. `.ais-ChatMessage-message` outranks chat.css. */
 .jtv-concierge .ais-ChatMessage-message .ais-ChatToolGroupedResultsCarouselHeader {
   display: contents;
 }
@@ -601,7 +487,7 @@
   outline-offset: 2px;
 }
 
-/* Nothing more to scroll that way: the button leaves instead of greying out. */
+/* Hidden rather than greyed out when there is nothing to scroll. */
 .jtv-concierge
   .ais-ChatMessage-message
   .ais-ChatToolGroupedResultsCarouselHeaderScrollButton[disabled] {
@@ -636,9 +522,7 @@
   text-decoration: none;
 }
 
-/* No frame. The catalogue's photography is already on white, so a border and
- * a grey fill around it draw a box around a box; without them the pieces sit
- * on the panel the way they do on a contact sheet. */
+/* No frame: catalogue photos are already on white. */
 .jtv-chat-card-image {
   display: flex;
   align-items: center;
@@ -651,12 +535,7 @@
   color: var(--muted, #707070);
 }
 
-/* JTV's own `.pdp-image-overlay` treatment, supplied 2026-11-17 and matched
- * here so the chat tiles and the product page knock a photograph back the
- * same way. It is an overlay rather than a backdrop: 2.5% black over the
- * whole square tints the photograph itself, not just the letterboxing
- * around it, which is what separates one piece from the next now that the
- * pane behind them is white. */
+/* 2.5% black overlay, matching JTV's `.pdp-image-overlay`. */
 .jtv-chat-card-image::before {
   content: '';
   position: absolute;
@@ -678,9 +557,6 @@
   transform: scale(1.04);
 }
 
-/* The title is a label, not a link to be clicked past. The whole tile is the
- * link, so underlining the words as well made a shelf read as a list of
- * search results. */
 .jtv-chat-card-title {
   font-size: 0.75rem;
   line-height: 1.3;
@@ -696,11 +572,7 @@
   color: var(--blue, #0076a9);
 }
 
-/* Below the breakpoint the panel leaves no room for the store, so it takes
- * the screen. Collapsing matters more here than anywhere, not less: it is the
- * only way to see the page underneath. `inset: 0` pins the top, which would
- * stretch the bar to full height, so the collapsed state has to let go of it
- * and sit on the bottom edge instead. */
+/* Full screen on narrow viewports. Collapsed, the bar stays under the nav. */
 @media (max-width: 48rem) {
   .jtv-concierge {
     inset: 0;
@@ -710,12 +582,6 @@
     border-radius: 0;
   }
 
-  /* Collapsed, the bar hangs under the navigation bar here too rather than
-   * dropping to the foot of the screen: the shopper's eye is already at the
-   * top, and a bar at the bottom reads as a separate thing from the panel it
-   * came out of. Once the nav has scrolled away the tracker clamps this to
-   * zero rather than to a gutter, because the full-screen panel is edge to
-   * edge and a bar floating below the top would read as another component. */
   .jtv-concierge--minimized {
     top: var(--jtv-concierge-top);
     bottom: auto;
@@ -723,14 +589,7 @@
   }
 }
 
-/* Empty state (JTV, 2026-11-12): a heading, a sentence saying what this is,
- * and five suggestions in one left-aligned column spread down the panel.
- *
- * It replaced the wordmark and nine staggered chips. The stagger existed to
- * stop nine full-width rows reading as a form; five do not need breaking up,
- * and the sentence does the work the logo was doing — a shopper who has
- * never used this needs to be told what it is, not shown a brand they are
- * already looking at. */
+/* Empty state: heading, lead sentence, starter chips (JTV, 2026-11-12). */
 .jtv-chat-starters {
   display: flex;
   flex-direction: column;
@@ -750,8 +609,6 @@
   color: var(--text, #454545);
 }
 
-/* The sparkle hangs in its own column so the three wrapped lines align with
- * each other rather than with the icon. */
 .jtv-chat-starters-lead {
   display: flex;
   align-items: flex-start;
@@ -767,11 +624,7 @@
   margin-top: 2px;
 }
 
-/* One column under the sentence, at a fixed rhythm. It used to take the
- * panel's full height with `space-evenly`, which on a tall panel pushed the
- * five chips about 90px apart and read as five unrelated buttons rather than
- * one set to choose from. A fixed gap keeps the spacing the same whatever
- * the panel's height; 30px is the figure JTV settled on. */
+/* Fixed 30px gap (JTV's spacing), regardless of panel height. */
 .jtv-chat-starters-list {
   display: flex;
   flex-direction: column;
@@ -812,9 +665,6 @@
   cursor: default;
 }
 
-/* A link, not a button: it deals another nine rather than committing the
- * shopper to anything, and a second filled control would compete with the
- * chips it sits under. */
 .jtv-chat-starters-more {
   padding: 0.125rem;
   border: 0;
@@ -834,9 +684,7 @@
   cursor: default;
 }
 
-/* Narrowing chips under a shelf. Quieter than the starter chips — those are
- * an invitation on an empty panel, these sit beside pieces the shopper is
- * already reading and must not compete with them. */
+/* Narrowing chips under a shelf: quieter than the starter chips. */
 .jtv-chat-narrow {
   display: flex;
   flex-direction: column;
@@ -850,11 +698,7 @@
   color: var(--muted, #707070);
 }
 
-/* One axis per row, and the row says which axis it is: the catalogue carries
- * sibling facets (metal color, gemstone color, purity) whose values overlap,
- * and unlabeled rows of "White" and "14K" read as the same question repeated
- * rather than as different questions (Arijit, 2026-11-04). Quieter than the
- * lead — a caption above its own chip row. */
+/* One labelled row per facet; sibling facets share values (Arijit, 2026-11-04). */
 .jtv-chat-narrow-axis {
   display: flex;
   flex-direction: column;
@@ -868,10 +712,6 @@
   color: var(--muted, #707070);
 }
 
-/* One row per attribute. Colour and price running together as a single
- * wrapped list read as one undifferentiated choice, and a trailing chip
- * stranded on a second row looked like the orphan tile it took a rule to
- * remove from the shelf. */
 .jtv-chat-narrow-list {
   display: flex;
   flex-wrap: wrap;
@@ -889,8 +729,6 @@
   padding: 0.3125rem 0.625rem;
   border: 1px solid #d3dce1;
   border-radius: 999px;
-  /* The accepted starter-chip depth, scaled to the smaller pill: a soft top
-   * light and a two-layer shadow read as raised without shouting. */
   background: linear-gradient(180deg, #ffffff 0%, #f6f9fb 100%);
   color: var(--text, #454545);
   font: inherit;
@@ -906,8 +744,7 @@
     transform 120ms ease;
 }
 
-/* The applied-filter chip: filled, removable. Removing the last one is the
- * same as Back to all. */
+/* Active filter chip. */
 .jtv-chat-narrow-chip.is-active {
   border-color: var(--blue, #0076a9);
   background: var(--blue, #0076a9);
@@ -928,7 +765,6 @@
   opacity: 0.85;
 }
 
-/* Back to all: a quiet link, not a slab. */
 .jtv-chat-narrow-back {
   border: 0;
   background: none;
@@ -961,8 +797,7 @@
   transform: translateY(0);
 }
 
-/* The disclaimer returns as the reference's quiet line (Arijit, 2026-11-05;
- * the old panel hid it — flagged for his veto). */
+/* Disclaimer line under the composer (Arijit, 2026-11-05). */
 .jtv-concierge .ais-ChatPrompt-disclaimer {
   display: block;
   margin: 0;
@@ -973,11 +808,7 @@
   text-align: center;
 }
 
-/* Turn status, in the message stream right under the shopper's question
- * (Arijit, 2026-11-05, with the Vuori reference): three big pulsing dots and
- * the phase label, exactly where the answer will land. The library mounts the
- * loader inside the last assistant message article — that position IS the
- * spec; the composer overlay this replaces (a714de6) is retired. */
+/* Inline turn status under the shopper's question (Arijit, 2026-11-05). */
 .jtv-chat-loader {
   display: flex;
   gap: 10px;

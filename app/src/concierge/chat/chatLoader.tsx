@@ -6,11 +6,7 @@ type ChatLoaderProps = {
   inline?: boolean;
 };
 
-/* The turn status, shown in the message stream right under the shopper's
- * question (Arijit, 2026-11-05, with the Vuori reference): three big pulsing
- * dots and the phase label, exactly where the answer will land. The library
- * mounts this component inside the last assistant message article, which is
- * the position we want — the earlier composer overlay (a714de6) is retired. */
+/** Inline turn status under the shopper's question: pulsing dots plus the phase label. */
 export function ChatLoader({ translations, context }: ChatLoaderProps) {
   const label = translations?.loaderText || loaderTextFor(context);
   return (
