@@ -2,10 +2,7 @@ export type Viewport = { width: number; height: number };
 export type WindowRect = { x: number; y: number; width: number; height: number };
 
 const EDGE_GAP = 16;
-/* A real window shrinks freely; the floor only keeps the panel legible. The
- * 2026-11-04 restore kept the pre-merge 560px floor under a 600px default,
- * which left 40px of shrink and no grow at the docked corner — the panel
- * read as not sizable at all (Arijit, 2026-11-05). */
+// Minimum size keeps the panel legible; well below the default so it can shrink.
 const MIN_WIDTH = 420;
 const MIN_HEIGHT = 360;
 const DEFAULT_WIDTH = 600;
@@ -15,6 +12,7 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
 
+/** Clamps a rect to the min size and keeps it inside the viewport with a 16px edge gap. */
 export function clampWindowRect(rect: WindowRect, viewport: Viewport): WindowRect {
   const maxWidth = Math.max(1, viewport.width - EDGE_GAP * 2);
   const maxHeight = Math.max(1, viewport.height - EDGE_GAP * 2);
@@ -30,6 +28,7 @@ export function clampWindowRect(rect: WindowRect, viewport: Viewport): WindowRec
   };
 }
 
+/** The panel's default rect, docked toward the bottom-right of the viewport. */
 export function defaultWindowRect(viewport: Viewport): WindowRect {
   const width = Math.min(DEFAULT_WIDTH, Math.max(1, viewport.width - 48));
   const height = Math.min(DEFAULT_MAX_HEIGHT, Math.max(1, viewport.height - 112));
@@ -44,6 +43,7 @@ export function defaultWindowRect(viewport: Viewport): WindowRect {
   );
 }
 
+/** Moves a rect by a pointer delta, clamped to the viewport. */
 export function moveWindowRect(
   rect: WindowRect,
   deltaX: number,
@@ -53,6 +53,7 @@ export function moveWindowRect(
   return clampWindowRect({ ...rect, x: rect.x + deltaX, y: rect.y + deltaY }, viewport);
 }
 
+/** Resizes a rect from its bottom-right corner, keeping its origin fixed. */
 export function resizeWindowRect(
   rect: WindowRect,
   deltaX: number,
