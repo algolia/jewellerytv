@@ -8,11 +8,9 @@ const preset = (key: string, name: string) => `/search?${key}=${encodeURICompone
 const departments = [
  ['Brands & Collections','brands'],['Rings','rings'],['Earrings','earrings'],['Necklaces & Pendants','necklaces'],['Bracelets','bracelets'],['Gemstones & Pearls','stones'],['Diamonds & Diamond Alternatives','diamonds'],['Watches','watches'],['Accessories','accessories'],['Beauty & Fragrances','beauty'],['Jewelry Making','making'],['Loose Gemstones & Tools','loose-gemstones'],['Storage & Care','storage'],['Collectibles & Gifts','gifts'],['Deals','deals'],['Jewelry Trends','trends']
 ];
-/* Brands verified against the Catalog_BrandNavigationName filter, 2026-10-23 refresh.
- * Southwest Style was the only dead entry in the old list and is gone; Prazana and
- * Judith Ripka are the live site's headline brands and now present in the catalog. */
+// Must match Catalog_BrandNavigationName values in the catalogue.
 const brands=['Bella Luce','Artisan Collection','Gems En Vogue','Moissanite Fire','Prazana Lab-Grown Diamonds','Judith Ripka','Stefano Oro','1928 Jewelry','Charles Hubert','Barse Jewelry','EFFY','Cameo Italiano','Bellissima Gold'];
-/* Live jtv.com trend categories, 2026-10-23 refresh. */
+// Mirrors jtv.com's trend categories.
 const trends=['2026 Jewelry Trends','Bow Jewelry','Modern Clover','Color of the Year','Stackable Earrings','Tennis Jewelry','Cross Jewelry','Initial Jewelry'];
 const brandSearch=(b:string)=>`/search?brand=${encodeURIComponent(b)}`;
 const stoneSearch=(s:string)=>preset('stone',s);
@@ -32,14 +30,14 @@ function DepartmentContents({ section }: {section:string}) {
  return <><div className="mega-links"><h3>{title}</h3><Link className="shop-all" to={category(section)}>Shop All {title}</Link><h4>Explore jewelry</h4>{core.filter(c=>c!==section).map(c=><Link key={c} to={category(c)}>{departments.find(d=>d[1]===c)?.[0]}</Link>)}</div><div className="mega-links"><h3>Shop by gemstone</h3>{stones.slice(0,8).map(s=><Link key={s} to={stoneSearch(s)}>{s}</Link>)}</div><div className="mega-links"><h3>Popular collections</h3>{brands.slice(0,5).map(b=><Link key={b} to={brandSearch(b)}>{b}</Link>)}</div></>;
 }
 
-/* Live jtv.com announcement bars, 2026-10-24 refresh: the free-shipping bar is gone
- * from live and the rotation is down to these three (em dash on live adapted to a colon). */
+// Mirrors jtv.com's announcement bar rotation (no em dashes in shopper-facing text).
 const ANNOUNCEMENTS=[
  'New customers get $25 off your first order of $50+ with code NEWJTV25',
  'Sign up for email & text: deals, news and a special offer await!',
  'Up to 70% off sitewide with thousands of items up to 7x StretchPay!',
 ];
 
+/** Storefront chrome: announcement bar, header with search and "Ask JTV", mega menu, footer. */
 export function Shell({children,onAsk}:{children:ReactNode;onAsk?:(text:string)=>void}) {
  const navigate=useNavigate(); const location=useLocation();
  const [query,setQuery]=useState(new URLSearchParams(location.search).get('q')||'');
@@ -61,12 +59,7 @@ export function Shell({children,onAsk}:{children:ReactNode;onAsk?:(text:string)=
  </header><div id="main-content" tabIndex={-1}>{children}</div><footer className="site-footer"><div className="footer-top"><div className="footer-brand-col"><img src="/assets/jtv-logo.png" width="95" alt="JTV"/><p>Jewelry you'll love.</p><div className="footer-social">{[['Facebook',Facebook],['Instagram',Instagram],['YouTube',Youtube],['X',Twitter]].map(([name,Icon])=>{const I=Icon as typeof Facebook;return <Link key={name as string} to={outside(name as string)} aria-label={name as string}><I size={18}/></Link>})}</div><p className="footer-phone">1-800-581-3002</p></div>{FOOTER_COLS.map(col=><div key={col.h}><h3>{col.h}</h3>{col.links.map(([t,to])=><Link key={t} to={to??outside(t)}>{t}</Link>)}</div>)}</div><div className="footer-legal"><Link to={outside('Privacy Policy')}>Privacy Policy</Link><Link to={outside('Returns Policy')}>Returns Policy</Link><Link to={outside('Terms & Conditions')}>Terms &amp; Conditions</Link><Link to={outside('Your Privacy Choices')}>Your Privacy Choices</Link></div><div className="footer-disclosure">JTV storefront demonstration · Purchases and accounts are not enabled · Product information supplied by the connected catalogue</div></footer></>;
 }
 
-/* Live jtv.com homepage, mirrored section by section (2026-10-24 fetch, order verified
- * against the rendered live page). Routes map to local demo equivalents; the concierge
- * shelf is one section among them. */
-
-
-/* Footer columns follow the live jtv.com footer link inventory (2026-10-24). */
+// Mirrors jtv.com's footer links; null links go to the "outside the demo" page.
 const FOOTER_COLS:{h:string;links:[string,string|null][]}[]=[
  {h:'Shop',links:[['Rings','/category/rings'],['Earrings','/category/earrings'],['Necklaces','/category/necklaces'],['Bracelets','/category/bracelets'],['Watches','/category/watches'],['Loose Gemstones','/category/loose-gemstones'],['Jewelry Making','/category/making'],['Gifts',null],['Clearance','/search?clearance=1']]},
  {h:'Collections',links:[['Bella Luce','/search?brand=Bella%20Luce'],['Judith Ripka','/search?brand=Judith%20Ripka'],['Moissanite Fire','/search?brand=Moissanite%20Fire'],['Artisan of Bali',null],['Moda al Massimo',null],['Off Park Collection',null],['Park Avenue Collection',null],['Southwest Style',null],['Timna Collection',null]]},
@@ -76,10 +69,7 @@ const FOOTER_COLS:{h:string;links:[string,string|null][]}[]=[
 ];
 
 
-/* Homepage rebuilt from scratch, 2026-10-24: section by section against the
- * rendered live jtv.com page. Lean page: the live top sections plus the
- * concierge shelf. Each section verified against the live capture before the
- * next was added. */
+/** Homepage: jtv.com's top sections plus the concierge shelf passed as children. */
 export function Home({children}:{children?:ReactNode}) {
  const reduce=typeof window<'u'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  const autoPlay=reduce?{}:{autoPlay:true};

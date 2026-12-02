@@ -224,7 +224,7 @@ function Experience() {
     }
   }, []);
 
-  /* Auto-minimize chat on mobile when navigating to PDP */
+  // Collapse the panel on mobile when a product page opens, so the page is visible.
   useEffect(() => {
     const isMobile = window.innerWidth < 768;
     const isPDP = location.pathname.startsWith('/product/');
@@ -241,8 +241,7 @@ function Experience() {
     !ready
       ? 'Wait for the current search to finish, or retry the failed search.'
       : '');
-  // Pending page search already contributes no visible product IDs. It must not
-  // prevent an independent Concierge request from reaching the agent.
+  // A pending page search must not block the Concierge; only an agent error does.
   readiness.current = agentError;
   demoTrace.contextError = blocked;
   useEffect(() => {
@@ -295,14 +294,11 @@ function Experience() {
             <DevInspector state={contextState} />
           )}
       </Shell>
-      {/* The panel follows a tile's link through the router. A plain anchor
-       * would reload the storefront, remount the panel closed and lose the
-       * conversation the tile came from. */}
+      {/* Tile links go through the router so a page load does not lose the conversation. */}
       <Concierge
         ref={chat}
         context={getContext}
         onNavigate={navigate}
-        /* The panel hangs from the nav and tracks it as the page scrolls. */
         anchorSelector=".main-nav"
       />
     </>
