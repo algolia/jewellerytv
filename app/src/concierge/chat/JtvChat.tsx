@@ -18,28 +18,14 @@ import './jtv-chat.css';
 
 const INDEX_NAME = 'prod_catalog';
 
-/* The widget's textarea defaults to `rows="2"`, and its autosize sets the
- * height to `scrollHeight`, which never drops below `rows` lines. So the box
- * jumped to two lines on the first keystroke. One row lets it grow only when
- * the text actually wraps. Extra prompt props spread onto the textarea.
- *
- * The cast: react-instantsearch types `promptProps` as an `Omit` over a type
- * that includes `undefined`, which drops the textarea attributes from the
- * type even though `ChatPrompt` forwards them at runtime. */
+// One row so the textarea grows only when text wraps (the widget defaults to 2).
+// Cast: the library's `promptProps` type drops textarea attributes it forwards at runtime.
 const PROMPT_PROPS = { rows: 1 } as ComponentProps<typeof Chat>['promptProps'];
 
-/* Where the widget persists the transcript so a reload resumes it. There is
- * no public handle on this: `ChatState` builds the key as `CACHE_KEY + '-' +
- * id` (`instantsearch.js/es/lib/chat/Chat.js`), but the `id` never reaches it
- * through the widget — passing one leaves the key unsuffixed and the old
- * conversation restores itself. Measured 2026-11-16. So ending a session
- * means removing this key by name. */
+// The widget's transcript key. It has no public handle, so ending a session removes it by name.
 const CHAT_CACHE_KEY = 'instantsearch-chat-initial-messages';
 
-/* Step 1 of the migration: this panel talks to Agent Studio straight from the
- * browser, so the only credentials it can hold are the public ones. Missing
- * configuration fails at mount instead of producing a chat that silently
- * never answers. */
+/** Reads the public Algolia credentials and agent ID; throws at mount if any is missing. */
 function readConfig() {
   const appId = import.meta.env.VITE_ALGOLIA_APP_ID;
   const apiKey = import.meta.env.VITE_ALGOLIA_SEARCH_API_KEY;
@@ -66,9 +52,10 @@ type HeaderProps = {
   onHeaderPointerDown?: (event: ReactPointerEvent<HTMLDivElement>) => void;
 };
 
-/* The widget owns `clearMessages` and hands it to whatever header it is given,
- * so the panel header lives inside the widget rather than beside it. A second
- * header outside would have had no way to reach it. */
+/**
+ * Builds the panel header. It renders inside the widget so it receives the
+ * widget's `onClear`, which "New search" needs.
+ */
 function createHeader(
   onPanelClose?: () => void,
   size: PanelSize = 'normal',
@@ -84,36 +71,18 @@ function createHeader(
       <div
         className="jtv-concierge-header"
         onPointerDown={onHeaderPointerDown}
-        /* The whole bar is the way back. Dragging is gated to the expanded
-         * panel, so a click here while collapsed can only have been a click.
-         * No role or tabindex: the chevron is already the keyboard path, and
-         * a second focus stop announcing the same action is noise. */
+        // A click on the collapsed bar restores it; the chevron is the keyboard path.
         onClick={minimized ? onRestoreFromBar : undefined}
       >
         <h2 className="jtv-concierge-header-title">
           Ask JTV
-          {/* JTV's own mark, supplied 2026-11-17, in the light cut for a dark
-           * bar. Decorative: the heading already says the name. */}
           <img src="/assets/jtv-star-light.png" alt="" width={14} height={14} />
         </h2>
-        {/* Not on a collapsed bar: there is no conversation in view to clear,
-         * and on a narrow screen the pill sits dead centre — where a tap
-         * meant for the bar lands. A disabled button swallows that tap
-         * without bubbling, so the bar stopped reopening. */}
+        {/* Hidden when collapsed: a disabled button there swallows taps meant for the bar. */}
         {minimized ? null : (
           <button
             type="button"
             className="jtv-concierge-new-search"
-            /* The visible words are the accessible name, so the control reads
-             * the same aloud as on screen, and the locator stops colliding with
-             * the identically named button on the error card. */
-            /* Dead on an empty panel, and says so. It used to stay enabled
-             * because pressing it dealt a fresh set of questions; the five are
-             * fixed now, so with nothing to clear there is nothing it can do.
-             * Leaving it lit also meant pressing it ran the widget's clear
-             * *fade* over an empty panel — `isClearing` gates the empty state
-             * off until a `transitionend` commits it (`ChatMessages.js:480`),
-             * so the chips vanished and came back for no reason. */
             disabled={!canClear}
             onClick={() => {
               onClear?.();
@@ -125,7 +94,6 @@ function createHeader(
           </button>
         )}
         <div className="jtv-concierge-header-actions">
-          {/* Single toggle button switches between minimize/restore states */}
           <button
             type="button"
             className="jtv-concierge-header-button"
@@ -144,9 +112,7 @@ function createHeader(
             className="jtv-concierge-header-button jtv-concierge-close"
             aria-label="Close the jewelry concierge"
             title="Close"
-            /* Closing hides the panel but preserves the conversation.
-             * Reopening continues where it left off. Only "New search"
-             * ends the session and starts fresh. */
+            // Hides the panel but keeps the conversation; only "New search" ends it.
             onClick={() => {
               onClose();
               onPanelClose?.();
@@ -169,21 +135,21 @@ export type JtvChatProps = {
   size?: PanelSize;
   /** Opens a collapsed panel back up. */
   onRestore?: () => void;
-  /** The same, from a click on the bar itself, which must ignore the
-   * release at the end of a drag. */
+  /** Same as `onRestore`, from a click on the bar; must ignore the release at the end of a drag. */
   onRestoreFromBar?: () => void;
   /** Collapses the panel to its title bar. */
   onMinimize?: () => void;
   /** Drags the panel from the header (shell window controls). */
   onHeaderPointerDown?: (event: ReactPointerEvent<HTMLDivElement>) => void;
-  /** Follows a storefront link from inside the panel without a page load,
-   * so the conversation survives opening a product. */
+  /** Client-side navigation for storefront links, so the conversation survives opening a product. */
   onNavigate?: (path: string) => void;
 };
 
-/* The ref exposes the widget's own handle (`setOpen`, `setInput`,
- * `sendMessage`), which is how the storefront's "Ask JTV" chip hands the
- * current search text to the panel. */
+/**
+ * The Concierge chat panel: Algolia's Chat widget wired to the Agent Studio
+ * agent. The ref exposes the widget's `ChatHandle` (`setOpen`, `setInput`,
+ * `sendMessage`).
+ */
 export const JtvChat = forwardRef<ChatHandle, JtvChatProps>(function JtvChat(
   {
     context,
@@ -199,13 +165,9 @@ export const JtvChat = forwardRef<ChatHandle, JtvChatProps>(function JtvChat(
 ) {
   const { appId, apiKey, agentId } = useMemo(readConfig, []);
 
-  /* Bumped when the shopper closes the panel, so the next open is a new
-   * conversation rather than the last one resumed. */
+  // Bumping the session creates a new chat instance, i.e. a new conversation.
   const [session, setSession] = useState(0);
 
-  /* One instance per session. Recreating it on every render would drop the
-   * conversation and restart the stream; recreating it on `session` is
-   * exactly how a closed conversation is ended. */
   const chat = useMemo(
     () =>
       new ChatInstance<UIMessage>({
@@ -217,37 +179,28 @@ export const JtvChat = forwardRef<ChatHandle, JtvChatProps>(function JtvChat(
           },
         }),
       }),
-    /* `session` is a cache key, not a value the instance reads, which is
-     * what the rule objects to. Bumping it is the whole mechanism. */
+    // `session` is a cache key the instance never reads; bumping it is the reset.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [appId, apiKey, agentId, session],
   );
 
-  /* Drop the stored transcript, then bump the session so a fresh instance
-   * replaces the old one. Both halves are needed: without the removal the
-   * replacement restores the conversation it was created to end. */
+  /** Ends the conversation: clears the stored transcript (or the new instance restores it), then bumps the session. */
   const endSession = useCallback(() => {
     try {
       window.sessionStorage.removeItem(CHAT_CACHE_KEY);
     } catch {
-      /* Storage can be denied. A conversation that will not be forgotten is
-       * a smaller problem than a panel that throws while closing. */
+      // Storage can be denied; closing must not throw.
     }
     setSession((current) => current + 1);
   }, []);
 
   const searchClient = useMemo(() => liteClient(appId, apiKey), [appId, apiKey]);
 
-  /* Replies link out to jtv.com: the live stream, the on-air item, a show's
-   * on-demand page. The widget renders markdown anchors with no target, so a
-   * plain click would navigate the storefront away and take the conversation
-   * with it, since the transcript lives in this component's state.
-   *
-   * Delegated rather than handled per link: the message renderer is the
-   * library's, and `parseMarkdown` is a boolean with no hook for anchor
-   * attributes, so the alternative was forking the text component. Modified
-   * and non-primary clicks are left alone, since the browser already opens
-   * those in a new tab or window. */
+  /**
+   * Delegated link handler for rendered replies (the library's markdown has no
+   * anchor hook). External links open in a new tab; storefront links use
+   * `onNavigate` so the conversation is not lost to a page load.
+   */
   const followLink = useCallback(
     (event: MouseEvent<HTMLDivElement>) => {
       const anchor = (event.target as HTMLElement | null)?.closest?.('a[href]');
@@ -261,11 +214,6 @@ export const JtvChat = forwardRef<ChatHandle, JtvChatProps>(function JtvChat(
         window.open(intent.href, '_blank', 'noopener,noreferrer');
         return;
       }
-      /* A product tile is a route, not a page load. Without the host's
-       * router the anchor reloads the storefront and the panel comes back
-       * closed and empty, so the tile that opened a product used to cost the
-       * conversation. Where no router was given — the standalone embed — the
-       * default stands. */
       if (intent.kind === 'internal' && onNavigate) {
         event.preventDefault();
         onNavigate(intent.path);
@@ -277,41 +225,21 @@ export const JtvChat = forwardRef<ChatHandle, JtvChatProps>(function JtvChat(
   return (
     <InstantSearch indexName={INDEX_NAME} searchClient={searchClient} insights={false}>
       <div className="jtv-chat-panel" onClick={followLink}>
-        {/* The inline layout is always visible, which is what lets the panel
-         * live on its own route without a `<ChatTrigger />` next to it. The
-         * default tools, built from `itemComponent`, render the search
-         * carousels, grouped results and comparisons. */}
         <Chat<JtvHit>
           ref={ref}
           chat={chat}
           context={context}
           itemComponent={ProductCard}
-          /* Drops the library's default "Regenerate" action under every
-           * reply; copy and feedback actions pass through unchanged. */
           actionsComponent={ChatActions}
-          /* Text progress in the conversation, not the library's skeleton
-           * bars. Inline in the stream, right under the shopper's question —
-           * the loaderPosition the reference UX uses (Arijit, 2026-11-05). */
+          // Inline text loader under the question (Arijit, 2026-11-05).
           loaderComponent={ChatLoader}
           loaderPosition="message-inline"
-          /* Custom loader visibility disabled for testing - using library default */
-          // messagesProps={useMemo(() => ({ shouldShowLoader: keepLoaderUp }), [])}
-          /* No display-side text filter. Narration is dropped upstream by the
-           * transport (`narrationFilter.ts`), which is the only place it can
-           * be dropped without the shopper watching it appear and vanish, and
-           * a second filter at render would be a second definition of the same
-           * word. The library's own text component renders what survives. */
-          /* The model's reasoning ("thinking") stream never shows to a
-           * shopper: it renders while streaming and auto-collapses on
-           * completion — text that appears and then clears, which reads as a
-           * broken panel. Off also matches the old panel, which never showed
-           * it. */
+          // Reasoning stays hidden: it streams then auto-collapses, which reads as a glitch.
           showReasoning={false}
           promptProps={PROMPT_PROPS}
           layoutComponent={ChatInlineLayout}
           emptyComponent={StarterChips}
-          /* Every dependency must be listed: this memo returns a component
-           * *type*, so a new identity remounts the whole header subtree. */
+          // Returns a component type: list every dependency, or the header remounts.
           headerComponent={useMemo(
             () =>
               createHeader(
@@ -334,16 +262,11 @@ export const JtvChat = forwardRef<ChatHandle, JtvChatProps>(function JtvChat(
             ],
           )}
           requiresSearch={false}
-          /* Positions the chips as optional rather than as the only way in.
-           * "Ask about jewellery" competed with them; this invites the
-           * shopper past them. */
           translations={{
             prompt: {
               textareaPlaceholder: 'Ask JTV',
               disclaimer: 'AI can make mistakes. Review responses.',
             },
-            /* The widget calls this with the loader's own context on every
-             * render, so the words track the turn rather than a timer. */
             messages: { loaderText: loaderTextFor },
           }}
         />

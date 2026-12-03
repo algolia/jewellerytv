@@ -4,8 +4,7 @@ export const clientTraces:ClientTrace[]=[];
 export function beginTrace(turnId:string,missionId?:string){const trace:ClientTrace={requestId:crypto.randomUUID(),turnId,missionId,startedAt:new Date().toISOString(),events:[]};traceStarts.set(trace,performance.now());clientTraces.push(trace);if(clientTraces.length>50)clientTraces.shift();return trace}
 export function observeTrace(trace:ClientTrace,event:Record<string,unknown>,elapsed:number){
  const type=String(event.type??'');if(type.includes('reasoning'))return;
- /* The chips-native search both drives the display and precedes the reply, so
-  * its call is the first useful output alongside the first text delta. */
+ // First useful output: the first text delta or the first search tool call.
  if((type==='text-delta'||(type==='tool-input-available'&&typeof event.toolName==='string'&&event.toolName.startsWith('algolia_search_')))&&trace.firstUsefulOutputMs===undefined)trace.firstUsefulOutputMs=Math.round(elapsed);
  if(type==='error')trace.termination='failed';
  if(type==='finish'){trace.streamCompletionMs=Math.round(elapsed);if(trace.termination!=='failed')trace.termination='finished'}
@@ -51,10 +50,7 @@ export const turnOutcomes:TurnOutcomeRecord[]=[];
  */
 export function recordTurnOutcome(turnId:string,requestId:string,patch:{finishFired:boolean;isAbort:boolean;isError:boolean;decision:TurnOutcomeRecord['decision']}){const record:TurnOutcomeRecord={turnId,requestId,startedAt:new Date().toISOString(),...patch};turnOutcomes.push(record);if(turnOutcomes.length>50)turnOutcomes.shift();return record}
 
-/** Bounded metadata-only display-path events (chips-native cut): staging
- * failures and empty displays surface here in every environment so prod
- * troubleshooting does not depend on dev-only console warns. Never payloads,
- * never shopper text; `detail` carries a short code, not an error message. */
+/** Bounded, metadata-only display-path events. `detail` is a short code, never payloads or shopper text. */
 export type DisplayEventRecord={at:string;kind:'stage-failed'|'stage-empty'|'stage-ok'|'stage-backfill';detail:string};
 export const displayEvents:DisplayEventRecord[]=[];
 export function recordDisplayEvent(kind:DisplayEventRecord['kind'],detail:string){const record:DisplayEventRecord={at:new Date().toISOString(),kind,detail:detail.slice(0,120)};displayEvents.push(record);if(displayEvents.length>50)displayEvents.shift();return record}

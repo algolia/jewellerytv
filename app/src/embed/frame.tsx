@@ -2,18 +2,9 @@ import { useEffect, useRef } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Concierge, type ConciergeHandle } from '../concierge/Concierge';
-/* The rebuilt panel renders the library's Chat widget, so this entry needs the
- * same widget stylesheet `src/main.tsx` loads for the demo app. */
+// Same widget stylesheet `src/main.tsx` loads for the demo app.
 import 'instantsearch.css/components/chat.css';
 import '../website/styles.css';
-
-/*
- * Embed panel (simplification plan 5.4, 2026-10-22): the same Concierge the
- * demo uses, mounted alone inside the iframe the loader creates on the host
- * page. The host talks to us only through postMessage (see the risk artifact
- * 03-risk-embed.md): the first host message binds the session to that origin,
- * later messages must match it, and nothing here executes host input as code.
- */
 
 const MESSAGE_SOURCE = 'jtv-concierge';
 const ASK_TEXT_LIMIT = 2000;
@@ -21,6 +12,11 @@ const PRODUCT_ID_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
 
 type HostMessage = { source?: string; type?: string; text?: string };
 
+/**
+ * The embed iframe app: the Concierge alone, driven by the host over postMessage.
+ * The first host message pins the host origin; later messages must match it.
+ * Host input is never executed as code.
+ */
 function Frame() {
   const handle = useRef<ConciergeHandle>(null);
   const hostOrigin = useRef<string | null>(null);
@@ -29,7 +25,7 @@ function Frame() {
     try {
       window.parent.postMessage({ source: MESSAGE_SOURCE, ...message }, targetOrigin);
     } catch {
-      /* A closed or unusable parent must never break the panel. */
+      // A closed or unusable parent must never break the panel.
     }
   };
 
@@ -48,10 +44,10 @@ function Frame() {
       } else if (data.type === 'close') {
         handle.current?.close();
       }
-      /* Unknown types are dropped: the contract is a closed enum. */
+      // Unknown message types are ignored.
     };
     window.addEventListener('message', onMessage);
-    /* The only '*' post: inert readiness ping, so the host can act on us. */
+    // The only '*' post: an inert readiness ping before the host origin is known.
     window.parent.postMessage({ source: MESSAGE_SOURCE, type: 'ready' }, '*');
     return () => window.removeEventListener('message', onMessage);
   }, []);
@@ -71,18 +67,11 @@ function Frame() {
 
   return (
     <div onClickCapture={onProductClick}>
-      {/* The panel brings its own InstantSearch provider (see
-          `concierge/chat/JtvChat`), so the frame only supplies the click
-          interception the host contract needs. */}
       <Concierge
         ref={handle}
         context={() => ({ route: 'embed' })}
         onClose={() => post({ type: 'closed' }, hostOrigin.current ?? '*')}
-        /* The iframe is the panel's window, and only the host can resize it.
-         * Collapsed, the panel is a 54px bar inside a full-height frame, so
-         * without this the host page keeps a blank column over it that still
-         * swallows clicks. Measured after layout rather than assumed, so the
-         * bar's real height travels. */
+        // Tell the host the measured height so it can shrink the iframe when collapsed.
         onSizeChange={(size) => {
           requestAnimationFrame(() => {
             const panel = document.querySelector('.jtv-concierge');
@@ -96,10 +85,7 @@ function Frame() {
             );
           });
         }}
-        /* The frame shares an origin with the storefront, so a remembered
-         * panel would be one key fought over by two mounts, and the host owns
-         * this frame's chrome anyway. Every embed starts closed and
-         * expanded. */
+        // Shares an origin with the storefront, so state is not persisted.
         persistState={false}
       />
     </div>
