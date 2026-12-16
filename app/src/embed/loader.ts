@@ -26,6 +26,9 @@ type PanelMessage = {
 };
 
 const MESSAGE_SOURCE = 'jtv-concierge';
+// Four-point sparkle, matching the panel's star mark.
+const STAR_SVG =
+  '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 0c.9 6.5 5.5 11.1 12 12-6.5.9-11.1 5.5-12 12-.9-6.5-5.5-11.1-12-12C6.5 11.1 11.1 6.5 12 0Z"/></svg>';
 const PRODUCT_ID_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
 
 /** Reads the loader's `data-jtv-*` attributes from its own script tag. */
@@ -49,10 +52,11 @@ function readConfig(): LoaderConfig | null {
 function injectStyle(): void {
   const style = document.createElement('style');
   style.textContent = [
-    '.jtv-ask-chip{display:inline-flex;align-items:center;background:#eaf4f8;border:1px solid #bcd9e6;',
-    'border-radius:30px;color:#0076a9;font:700 13px/1 Arial,sans-serif;min-height:30px;padding:0 16px;',
-    'margin:0 8px 0 4px;cursor:pointer;white-space:nowrap}',
-    '.jtv-ask-chip:hover{background:#dceef6}',
+    '.jtv-ask-chip{display:inline-flex;align-items:center;gap:6px;background:#0076a9;border:0;',
+    'border-radius:30px;color:#fff;font:700 14px/1 Lato,Arial,sans-serif;min-height:32px;',
+    'padding:0 12px 0 14px;margin:0 6px 0 4px;cursor:pointer;white-space:nowrap}',
+    '.jtv-ask-chip:hover{background:#005b82}',
+    '.jtv-ask-chip svg{width:14px;height:14px;flex-shrink:0}',
     '.jtv-ask-chip--floating{position:fixed;left:0;top:45%;z-index:2147483000;border-radius:0 18px 18px 0;',
     'min-height:38px;padding:0 14px 0 10px}',
     // The iframe is the floating card. Explicit height: an iframe's `height:auto` is 150px.
@@ -71,6 +75,7 @@ function buildChip(onOpen: (text: string) => void, floating: boolean): HTMLButto
   chip.type = 'button';
   chip.className = floating ? 'jtv-ask-chip jtv-ask-chip--floating' : 'jtv-ask-chip';
   chip.textContent = 'Ask JTV';
+  chip.insertAdjacentHTML('beforeend', STAR_SVG);
   chip.setAttribute('aria-label', 'Ask JTV, the jewelry concierge');
   chip.addEventListener('click', () => {
     const input = document.querySelector(
